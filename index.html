@@ -167,6 +167,7 @@
     .quiz-feedback[data-result="correct"] { color: var(--success); }
     .quiz-feedback[data-result="partial"] { color: var(--warning); }
     .quiz-feedback[data-result="incorrect"] { color: var(--danger); }
+    .quiz-feedback[data-result="ungraded"] { color: var(--muted); }
     .page-footer { margin-top: 35px; color: var(--muted); font-size: 12px; text-align: center; }
     @media (max-width: 800px) {
       .fields { grid-template-columns: minmax(0, 1fr) 150px; }
@@ -445,7 +446,7 @@ Memory tip
       const guide = findGuide(topic);
       if (guide) {
         return [
-          { question: `What is ${name}?`, answer: guide.overview },
+          { question: `Define ${name}.`, answer: guide.overview },
           { question: `Name one important part or idea in ${name}.`, answer: guide.ideas[0] },
           { question: "What inputs or conditions are involved?", answer: guide.ideas[1] },
           { question: "What result or effect is produced?", answer: guide.ideas[2] },
@@ -454,9 +455,9 @@ Memory tip
       }
 
       return [
-        { question: `What is ${name} in one sentence?`, answer: `Give a clear definition of ${name} from your notes or textbook.` },
+        { question: `Define ${name} in one sentence.`, answer: `Give a clear definition of ${name} from your notes or textbook.` },
         { question: `Name one key fact about ${name}.`, answer: "Include an important fact or term from your notes." },
-        { question: `How does ${name} work or affect a real situation?`, answer: "Explain a process, effect, or real-life use of the topic." },
+        { question: `How is ${name} used or relevant in real life?`, answer: "Explain a process, effect, or real-life use of the topic." },
         { question: `Give one example of ${name}.`, answer: "Give a relevant example and explain why it fits the topic." },
         { question: `Explain ${name} in your own words.`, answer: "Use simple words to explain the main idea and a key detail." }
       ];
@@ -517,6 +518,15 @@ Memory tip
     }
 
     function localGrade(answer, expected) {
+      const genericRubrics = [
+        /^give a clear definition of .+ from your notes or textbook\.?$/i,
+        /^include an important fact or term from your notes\.?$/i,
+        /^explain a process, effect, or real-life use of the topic\.?$/i,
+        /^give a relevant example and explain why it fits the topic\.?$/i,
+        /^use simple words to explain the main idea and a key detail\.?$/i
+      ];
+      if (genericRubrics.some(rubric => rubric.test(expected.trim()))) return "ungraded";
+
       const stopWords = new Set(["a", "an", "and", "are", "as", "at", "be", "by", "for", "from",
         "in", "is", "it", "of", "on", "or", "that", "the", "this", "to", "use", "was", "with"]);
       const words = value => new Set(value.toLowerCase().match(/[a-z0-9]+/g)?.filter(word => word.length > 2 && !stopWords.has(word)) || []);
@@ -531,7 +541,7 @@ Memory tip
     }
 
     function showGrade(feedback, result, detail) {
-      const marks = { correct: "✓", partial: "◐", incorrect: "✗" };
+      const marks = { correct: "✓", partial: "◐", incorrect: "✗", ungraded: "?" };
       const mark = document.createElement("span");
       const message = document.createElement("span");
       mark.setAttribute("aria-hidden", "true");
@@ -544,14 +554,21 @@ Memory tip
 
     function updateQuizProgress() {
       if (!quizProgress) return;
-      const checked = quizFeedbacks.filter(item => item.dataset.result).length;
+      const answered = quizFeedbacks.filter(item => item.dataset.result).length;
       const correct = quizFeedbacks.filter(item => item.dataset.result === "correct").length;
       const partial = quizFeedbacks.filter(item => item.dataset.result === "partial").length;
-      quizProgress.value = checked;
-      quizProgress.setAttribute("aria-label", `${checked} of ${quizFeedbacks.length} answers checked`);
-      $("quiz-count").textContent = `${checked} of ${quizFeedbacks.length} checked`;
-      $("quiz-score").textContent = checked
-        ? `${correct} correct${partial ? ` · ${partial} partly right` : ""}`
+      const incorrect = quizFeedbacks.filter(item => item.dataset.result === "incorrect").length;
+      const ungraded = quizFeedbacks.filter(item => item.dataset.result === "ungraded").length;
+      quizProgress.value = answered;
+      quizProgress.setAttribute("aria-label", `${answered} of ${quizFeedbacks.length} answers reviewed`);
+      $("quiz-count").textContent = `${answered} of ${quizFeedbacks.length} answered`;
+      $("quiz-score").textContent = answered
+        ? [
+            correct && `${correct} correct`,
+            partial && `${partial} partly right`,
+            incorrect && `${incorrect} to revise`,
+            ungraded && `${ungraded} need a manual check`
+          ].filter(Boolean).join(" · ")
         : "Your progress will show here";
     }
 
@@ -574,7 +591,9 @@ Memory tip
       } catch {
         const grade = localGrade(answer, expected);
         const detail = grade === "correct" ? "Looks right." :
-          grade === "partial" ? `Partly right. Reference: ${expected}` : `Not quite. Reference: ${expected}`;
+          grade === "partial" ? `Partly right. Reference: ${expected}` :
+            grade === "ungraded" ? "I can’t fairly grade this open-ended answer offline. Compare it with your notes." :
+              `Not quite. Reference: ${expected}`;
         if (isCurrent()) showGrade(feedback, grade, detail);
       }
     }
@@ -604,13 +623,13 @@ Memory tip
       toolbar.className = "quiz-toolbar";
       count.id = "quiz-count";
       count.className = "quiz-count";
-      count.textContent = `0 of ${questions.length} checked`;
+      count.textContent = `0 of ${questions.length} answered`;
       score.id = "quiz-score";
       score.textContent = "Your progress will show here";
       quizProgress.className = "quiz-progress";
       quizProgress.max = questions.length;
       quizProgress.value = 0;
-      quizProgress.setAttribute("aria-label", `0 of ${questions.length} answers checked`);
+      quizProgress.setAttribute("aria-label", `0 of ${questions.length} answers reviewed`);
       progressCopy.append(count, score);
       toolbar.append(progressCopy, quizProgress);
       output.append(toolbar);
