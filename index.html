@@ -178,8 +178,12 @@
     .assistant[hidden] { display: none; }
     .assistant-heading { display: flex; align-items: flex-start; gap: 12px; margin-bottom: 6px; }
     .assistant-mark { display: grid; width: 38px; height: 38px; flex: 0 0 auto; place-items: center; border-radius: 13px; background: var(--soft); color: var(--primary); font-size: 19px; }
+    .assistant-heading > div { flex: 1; min-width: 0; }
     .assistant-heading h2 { margin: 0 0 3px; font-size: 19px; letter-spacing: -.03em; }
     .assistant-heading p { margin: 0; color: var(--muted); font-size: 13px; }
+    .assistant-title-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; width: 100%; }
+    .assistant-clear { min-height: 34px; padding: 5px 9px; border: 0; background: transparent; color: var(--muted); font-size: 12px; }
+    .assistant-clear:hover { color: var(--primary); }
     .assistant-log { display: grid; gap: 10px; max-height: 360px; overflow-y: auto; margin: 18px 0; }
     .assistant-message { max-width: 90%; padding: 11px 14px; border-radius: 14px; background: var(--soft); white-space: pre-wrap; overflow-wrap: anywhere; }
     .assistant-message[data-role="student"] { justify-self: end; background: var(--primary); color: #fff; }
@@ -190,6 +194,9 @@
     .assistant-form textarea:focus { outline: 3px solid color-mix(in srgb, var(--primary) 30%, transparent); outline-offset: 2px; }
     .assistant-form button { min-width: 100px; padding: 0 16px; border-color: var(--primary); background: var(--primary); color: #fff; }
     .assistant-form button:hover:not(:disabled) { background: var(--primary-dark); }
+    .assistant-prompts { display: flex; flex-wrap: wrap; gap: 8px; margin: 14px 0 0; }
+    .assistant-prompts button { min-height: 34px; padding: 5px 10px; border: 1px solid var(--line); border-radius: 999px; background: transparent; color: var(--muted); font-size: 12px; font-weight: 650; }
+    .assistant-prompts button:hover { border-color: var(--primary); color: var(--primary); }
     .assistant-note { margin: 9px 0 0; color: var(--muted); font-size: 11px; }
     .page-footer { margin-top: 35px; color: var(--muted); font-size: 12px; text-align: center; }
     @media (max-width: 800px) {
@@ -291,11 +298,18 @@
       <div class="assistant-heading">
         <span class="assistant-mark" aria-hidden="true">✦</span>
         <div>
-          <h2 id="assistant-title">Ask the study assistant</h2>
+          <div class="assistant-title-row">
+            <h2 id="assistant-title">Ask the study assistant</h2>
+            <button class="assistant-clear" id="assistant-clear" type="button">Clear chat</button>
+          </div>
           <p>Ask a follow-up about your notes, topic, or syllabus.</p>
         </div>
       </div>
       <div class="assistant-log" id="assistant-log" role="log" aria-live="polite" aria-relevant="additions"></div>
+      <div class="assistant-prompts" aria-label="Suggested questions">
+        <button type="button" data-assistant-prompt="Explain this topic in simpler words.">Explain simply</button>
+        <button type="button" data-assistant-prompt="Give me a clear example of this topic.">Give me an example</button>
+      </div>
       <form class="assistant-form" id="assistant-form">
         <textarea id="assistant-question" rows="1" maxlength="1000" aria-label="Ask the study assistant" placeholder="What would you like explained?"></textarea>
         <button id="assistant-send" type="submit">Ask</button>
@@ -426,6 +440,19 @@
         ideas: ["Earth's gravity pulls objects toward its center.", "More mass generally creates a stronger gravitational pull.", "Gravity keeps the Moon in orbit around Earth.", "Weight depends on gravity, while mass stays the same."],
         example: "A dropped ball accelerates toward the ground because of Earth's gravity."
       },
+      "enzymes": {
+        overview: "Enzymes are biological catalysts that speed up chemical reactions in living things without being used up.",
+        ideas: ["Each enzyme has an active site whose shape fits particular substrate molecules.", "Enzymes lower the activation energy needed for a reaction.", "Temperature and pH affect enzyme activity; extreme conditions can change an enzyme's shape.", "Amylase in saliva breaks starch into smaller sugar molecules."],
+        example: "Salivary amylase starts digesting starch in food as you chew.",
+        memoryTip: "Remember: enzyme + matching substrate → reaction; temperature and pH can change how well it works.",
+        quiz: [
+          { question: "What is an enzyme?", answer: "An enzyme is a biological catalyst that speeds up a chemical reaction without being used up." },
+          { question: "What does an enzyme do to activation energy?", answer: "It lowers the activation energy needed for a reaction." },
+          { question: "How does an enzyme recognize its substrate?", answer: "Its active site has a shape that fits a particular substrate." },
+          { question: "Name two conditions that can affect enzyme activity.", answer: "Temperature and pH affect enzyme activity; extreme conditions can change an enzyme's shape." },
+          { question: "Give an example of an enzyme and what it does.", answer: "Amylase in saliva breaks starch into smaller sugar molecules." }
+        ]
+      },
       "quadratics": {
         overview: "A quadratic is an expression or equation whose highest power of the variable is 2.",
         ideas: ["The standard form of a quadratic equation is ax² + bx + c = 0, where a is not zero.", "The graph of a quadratic function is a parabola.", "Factoring, completing the square, and the quadratic formula can solve quadratic equations.", "The solutions are the x-values where the graph crosses or touches the x-axis."],
@@ -460,7 +487,7 @@ Easy example
 • ${guide.example}
 
 Memory tip
-• Remember: what goes into the process, what comes out, and why it matters.`;
+• ${guide.memoryTip || "Connect the main idea, key parts, and an example."}`;
       }
 
       return `${name}
@@ -488,6 +515,7 @@ Memory tip
       const name = titleCase(topic);
       const guide = findGuide(topic);
       if (guide) {
+        if (guide.quiz) return guide.quiz;
         return [
           { question: `Define ${name}.`, answer: guide.overview },
           { question: `Name one important part or idea in ${name}.`, answer: guide.ideas[0] },
@@ -843,6 +871,17 @@ Memory tip
 
     $("make").addEventListener("click", makeNotes);
     $("assistant-form").addEventListener("submit", askAssistant);
+    $("assistant-clear").addEventListener("click", () => {
+      assistantTurns = [];
+      $("assistant-log").replaceChildren();
+      appendAssistantMessage("status", "Chat cleared. Ask a new question about your study notes.");
+    });
+    document.querySelectorAll("[data-assistant-prompt]").forEach(button => {
+      button.addEventListener("click", () => {
+        $("assistant-question").value = button.dataset.assistantPrompt;
+        $("assistant-form").requestSubmit();
+      });
+    });
     $("curriculum").addEventListener("change", updateCustomCurriculum);
     document.querySelectorAll("[data-topic]").forEach(button => {
       button.addEventListener("click", () => {
