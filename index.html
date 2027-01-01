@@ -93,8 +93,9 @@
     .step-label { display: inline-flex; align-items: center; gap: 10px; }
     .step-number { display: grid; width: 29px; height: 29px; place-items: center; border-radius: 50%; background: var(--soft); color: var(--primary); font-size: 12px; font-weight: 800; }
     .composer-hint { margin: 0; color: var(--muted); font-size: 13px; }
-    .fields { display: grid; grid-template-columns: minmax(0, 1fr) 190px; gap: 14px; }
+    .fields { display: grid; grid-template-columns: minmax(0, 1fr) 150px minmax(190px, .8fr); gap: 14px; }
     .field { display: grid; gap: 7px; }
+    .field[hidden] { display: none; }
     .field-label { color: var(--ink); font-size: 13px; font-weight: 750; }
     input, select, button {
       min-height: 52px; border: 1px solid var(--line); border-radius: 13px;
@@ -167,6 +168,10 @@
     .quiz-feedback[data-result="partial"] { color: var(--warning); }
     .quiz-feedback[data-result="incorrect"] { color: var(--danger); }
     .page-footer { margin-top: 35px; color: var(--muted); font-size: 12px; text-align: center; }
+    @media (max-width: 800px) {
+      .fields { grid-template-columns: minmax(0, 1fr) 150px; }
+      .fields .field:last-child { grid-column: 1 / -1; }
+    }
     @media (max-width: 620px) {
       main { width: min(100% - 26px, 920px); padding-top: 18px; }
       .topbar { margin-bottom: 42px; }
@@ -176,6 +181,7 @@
       .composer { gap: 17px; border-radius: 19px; }
       .composer-heading { align-items: flex-start; flex-direction: column; gap: 6px; }
       .fields { grid-template-columns: 1fr; }
+      .fields .field:last-child { grid-column: auto; }
       #out { border-radius: 19px; }
       .actions { grid-template-columns: 1fr; }
       .output-heading { align-items: flex-start; }
@@ -203,7 +209,7 @@
     <section class="composer" aria-label="Study note maker">
       <div class="composer-heading">
         <div class="step-label"><span class="step-number">01</span><h2>What are you studying?</h2></div>
-        <p class="composer-hint">Pick a topic and your level to get started.</p>
+        <p class="composer-hint">Choose your topic, level, and syllabus for tailored study.</p>
       </div>
       <div class="fields">
         <label class="field">
@@ -220,7 +226,27 @@
           <option>College</option><option>University</option>
           </select>
         </label>
+        <label class="field">
+          <span class="field-label">Syllabus</span>
+          <select id="curriculum" aria-label="Syllabus or curriculum">
+            <option value="general" selected>General</option>
+            <option value="cambridge-primary">Cambridge Primary</option>
+            <option value="cambridge-lower-secondary">Cambridge Lower Secondary</option>
+            <option value="cambridge-igcse">Cambridge IGCSE</option>
+            <option value="cambridge-a-level">Cambridge AS &amp; A Level</option>
+            <option value="ib">International Baccalaureate (IB)</option>
+            <option value="gcse">GCSE</option>
+            <option value="a-level">A-level</option>
+            <option value="common-core">Common Core (US)</option>
+            <option value="ap">AP (US)</option>
+            <option value="custom">Other / custom</option>
+          </select>
+        </label>
       </div>
+      <label class="field" id="custom-curriculum-field" hidden>
+        <span class="field-label">Name your syllabus or exam board</span>
+        <input id="custom-curriculum" maxlength="120" placeholder="e.g. WAEC, CBSE, or a syllabus code">
+      </label>
       <div class="suggestions" aria-label="Popular topics">
         <span class="suggestions-label">Try</span>
         <button type="button" data-topic="Photosynthesis">Photosynthesis</button>
@@ -270,7 +296,7 @@
       const subtitle = document.createElement("p");
       const badge = document.createElement("span");
       heading.textContent = "Your study notes";
-      subtitle.textContent = `${titleCase($("topic").value.trim())} · ${$("grade").value}`;
+      subtitle.textContent = `${titleCase($("topic").value.trim())} · ${$("grade").value} · ${getCurriculum()}`;
       badge.className = "output-label";
       badge.textContent = "Study guide";
       title.append(heading, subtitle);
@@ -321,6 +347,20 @@
       return value.replace(/\b\w/g, letter => letter.toUpperCase());
     }
 
+    function getCurriculum() {
+      if ($("curriculum").value === "custom") {
+        return $("custom-curriculum").value.trim() || "custom syllabus";
+      }
+      const select = $("curriculum");
+      return select.options[select.selectedIndex].textContent;
+    }
+
+    function updateCustomCurriculum() {
+      const custom = $("curriculum").value === "custom";
+      $("custom-curriculum-field").hidden = !custom;
+      if (custom) $("custom-curriculum").focus();
+    }
+
     const topicGuides = {
       "photosynthesis": {
         overview: "Photosynthesis is the process plants use to turn light energy into stored chemical energy.",
@@ -359,7 +399,7 @@
       return Object.entries(topicGuides).find(([name]) => key.includes(name))?.[1];
     }
 
-    function fallbackNotes(topic, grade) {
+    function fallbackNotes(topic, grade, curriculum) {
       const name = titleCase(topic);
       const guide = findGuide(topic);
       if (guide) {
@@ -367,7 +407,7 @@
 
 Overview
 • ${guide.overview}
-• This guide is suitable for ${grade}.
+• Study at ${grade} level; compare against the official ${curriculum} syllabus for exact requirements.
 
 Key ideas
 ${guide.ideas.map(idea => `• ${idea}`).join("\n")}
@@ -384,6 +424,7 @@ Memory tip
 Overview
 • ${name} is a topic to understand in three parts: definition, key ideas, and examples.
 • For ${grade}, begin with the simplest definition.
+• Use your ${curriculum} syllabus to confirm the exact examinable content.
 
 Key ideas
 • Identify the main meaning of ${topic}.
@@ -454,7 +495,7 @@ Memory tip
         if (task.includes("simpler") || task.includes("summarize")) {
           fallback = fallbackSummary(topic);
         } else {
-          fallback = fallbackNotes(topic, $("grade").value);
+          fallback = fallbackNotes(topic, $("grade").value, getCurriculum());
         }
         renderNotes(fallback);
         if (keepText) notes = fallback;
@@ -549,7 +590,7 @@ Memory tip
       const badge = document.createElement("span");
       heading.className = "output-heading";
       titleText.textContent = "Quick knowledge check";
-      subtitle.textContent = `A quiz on ${titleCase($("topic").value.trim())}`;
+      subtitle.textContent = `${titleCase($("topic").value.trim())} · ${$("grade").value} · ${getCurriculum()}`;
       badge.className = "output-label";
       badge.textContent = `${questions.length} questions`;
       title.append(titleText, subtitle);
@@ -612,6 +653,11 @@ Memory tip
 
     async function startQuiz() {
       if (busy) return;
+      if ($("curriculum").value === "custom" && !$("custom-curriculum").value.trim()) {
+        setStatus("Enter the name of your syllabus or exam board.", "error");
+        $("custom-curriculum").focus();
+        return;
+      }
       setBusy(true);
       setStatus("Building your quiz…", "loading");
       try {
@@ -619,12 +665,14 @@ Memory tip
         const result = await ai(
           `Create exactly 5 quiz questions based only on these study notes. Return only valid JSON with this shape: ` +
           `{"questions":[{"question":"...","answer":"..."}]}. Each answer should state the key facts needed for a correct response. ` +
+          `Align the vocabulary and expected depth with the ${getCurriculum()} syllabus at ${$("grade").value} level. ` +
+          `Use only concepts supported by the notes, and do not invent syllabus-specific requirements. ` +
           `Notes:\n${notes}`
         );
         renderQuiz(parseQuiz(result));
       } catch {
         renderQuiz(fallbackQuiz($("topic").value.trim()));
-        setStatus("AI is unavailable, so here’s a local quiz.", "error");
+        setStatus("AI is unavailable, so here’s a general local quiz; check your syllabus for exact coverage.", "error");
       } finally {
         setBusy(false);
       }
@@ -637,15 +685,26 @@ Memory tip
         $("topic").focus();
         return;
       }
+      if ($("curriculum").value === "custom" && !$("custom-curriculum").value.trim()) {
+        setStatus("Enter the name of your syllabus or exam board.", "error");
+        $("custom-curriculum").focus();
+        return;
+      }
       notes = "";
       $("actions").classList.remove("visible");
       $("out").textContent = "";
       $("out").classList.remove("visible");
       setStatus("Getting your study session ready…", "loading");
-      ask(`Make study notes on "${topic}" for ${$("grade").value}. Use short headings, simple bullet points with •, and one easy example.`, true);
+      ask(
+        `Make study notes on ${JSON.stringify(topic)} for ${$("grade").value}, aligned to the ${getCurriculum()} syllabus. ` +
+        `Use the curriculum's appropriate terminology, topic scope, and expected depth. If exact syllabus requirements are uncertain, ` +
+        `say so rather than inventing them. Use short headings, simple bullet points with •, and one easy example.`,
+        true
+      );
     }
 
     $("make").addEventListener("click", makeNotes);
+    $("curriculum").addEventListener("change", updateCustomCurriculum);
     document.querySelectorAll("[data-topic]").forEach(button => {
       button.addEventListener("click", () => {
         $("topic").value = button.dataset.topic;
@@ -656,7 +715,8 @@ Memory tip
       if (event.key === "Enter" && !$("make").disabled) makeNotes();
     });
     $("simple").addEventListener("click", () => ask(
-      "Summarize these notes in 3-5 short sentences. Use easy, everyday words, keep only the key ideas, briefly explain difficult terms, and do not add new facts:\n" + notes,
+      `Summarize these ${getCurriculum()} notes in 3-5 short sentences. Use easy, everyday words, keep key syllabus terms, ` +
+      `briefly explain difficult terms, and do not add new facts:\n${notes}`,
       true
     ));
     $("quiz").addEventListener("click", startQuiz);
