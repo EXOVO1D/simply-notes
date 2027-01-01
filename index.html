@@ -268,6 +268,15 @@ Answers
 5. A strong answer uses simple words and the key ideas.`;
     }
 
+    function fallbackSummary(topic) {
+      const name = titleCase(topic);
+      const guide = findGuide(topic);
+      const summary = guide
+        ? `${guide.overview} ${guide.ideas.slice(0, 2).join(" ")} Example: ${guide.example}`
+        : `${name} is the topic you are learning about. Remember its main idea, the most important facts, and one example. Explain it in your own words, and check your notes for topic-specific details.`;
+      return `${name} — Simple summary\n\n${summary}`;
+    }
+
     async function ask(task, keepText) {
       if (busy) return;
       setBusy(true);
@@ -279,23 +288,20 @@ Answers
         const result = await ai(
           task + "\nWrite plain text with no Markdown symbols like # or *. Keep it accurate, suitable for students, and under 300 words."
         );
+        if (typeof result !== "string" || !result.trim()) {
+          throw new Error("AI returned an empty response");
+        }
 
-        $("out").textContent = result;
-        if (keepText) notes = result.text;
+        $("out").textContent = result.trim();
+        $("out").classList.add("visible");
+        if (keepText) notes = result.trim();
         $("status").textContent = "AI can make mistakes, so check key facts with a textbook.";
       } catch (error) {
         const topic = $("topic").value.trim();
         if (task.includes("quiz")) {
           $("out").textContent = fallbackQuiz(topic);
         } else if (task.includes("simpler")) {
-          const guide = findGuide(topic);
-          $("out").textContent = `${titleCase(topic)} - Simplified
-
-• ${guide ? guide.overview : `${titleCase(topic)} means the main idea that this lesson teaches.`}
-• Key idea: ${guide ? guide.ideas[0] : "Look for the definition and the main fact."}
-• Another idea: ${guide ? guide.ideas[1] : "Explain why the topic matters."}
-• Example: ${guide ? guide.example : "Use a simple example from class or everyday life."}
-• In one sentence: ${titleCase(topic)} is easier to remember when you explain it in your own words.`;
+          $("out").textContent = fallbackSummary(topic);
           notes = $("out").textContent;
         } else {
           $("out").textContent = fallbackNotes(topic, $("grade").value);
@@ -317,6 +323,8 @@ Answers
       }
       notes = "";
       $("actions").classList.remove("visible");
+      $("out").textContent = "";
+      $("out").classList.remove("visible");
       ask(`Make study notes on "${topic}" for ${$("grade").value}. Use short headings, simple bullet points with •, and one easy example.`, true);
     }
 
@@ -324,7 +332,10 @@ Answers
     $("topic").addEventListener("keydown", event => {
       if (event.key === "Enter" && !$("make").disabled) makeNotes();
     });
-    $("simple").addEventListener("click", () => ask("Rewrite these notes in much simpler words:\n" + notes, true));
+    $("simple").addEventListener("click", () => ask(
+      "Summarize these notes in 3-5 short sentences. Use easy, everyday words, keep only the key ideas, briefly explain difficult terms, and do not add new facts:\n" + notes,
+      true
+    ));
     $("quiz").addEventListener("click", () => ask("Write 5 quiz questions on these notes, with all answers listed at the very end:\n" + notes, false));
 
     const root = document.documentElement;
