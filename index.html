@@ -641,14 +641,21 @@ Memory tip
       return quiz.questions.map(item => ({ question: item.question.trim(), answer: item.answer.trim() }));
     }
 
+    function normalizeMathNotation(value) {
+      return value.toLowerCase().replace(
+        /(?:²|\^\s*2\b|\*\*\s*2\b|\bsquared\b|\bto the second power\b|\bto the power of\s*(?:2|two)\b)/g,
+        " squared "
+      );
+    }
+
     function localGrade(answer, expected) {
       if (isGenericAnswerGuide(expected)) return "ungraded";
 
       const stopWords = new Set(["a", "an", "and", "are", "as", "at", "be", "by", "for", "from",
         "in", "is", "it", "of", "on", "or", "that", "the", "this", "to", "use", "was", "with"]);
       const words = value => new Set(value.toLowerCase().match(/[a-z0-9]+/g)?.filter(word => word.length > 2 && !stopWords.has(word)) || []);
-      const expectedWords = words(expected);
-      const answerWords = words(answer);
+      const expectedWords = words(normalizeMathNotation(expected));
+      const answerWords = words(normalizeMathNotation(answer));
       if (!answerWords.size) return "incorrect";
       const matches = [...expectedWords].filter(word => answerWords.has(word)).length;
       const ratio = expectedWords.size ? matches / expectedWords.size : 0;
@@ -756,7 +763,9 @@ Memory tip
           `Return only JSON in this format: {"result":"correct|partial|incorrect","feedback":"one simple sentence"}.\n` +
           `Use correct when the meaning is right, partial when it is partly right, and incorrect when it is wrong or unrelated. ` +
           `For partial or incorrect answers, give a clear correction in everyday words. Keep feedback under 15 words. ` +
-          `Reference answer: ${JSON.stringify(expected)}\nStudent answer: ${JSON.stringify(answer)}`
+          `Accept equivalent math typing, including "x squared", "x²", "x^2", and "x**2"; do not mark equivalent notation wrong. ` +
+          `Reference answer: ${JSON.stringify(expected)}\nStudent answer: ${JSON.stringify(answer)}\n` +
+          `Equivalent math notation: ${JSON.stringify(normalizeMathNotation(answer))}`
         );
         const grade = JSON.parse(result.trim().replace(/^```(?:json)?\s*|\s*```$/gi, ""));
         if (!["correct", "partial", "incorrect"].includes(grade.result) || typeof grade.feedback !== "string") {
