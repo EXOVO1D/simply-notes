@@ -3,9 +3,9 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <meta name="theme-color" content="#f4f6ff">
+  <meta name="theme-color" content="#f6f5fc">
   <meta name="description" content="Simply Notes turns a topic and grade level into clear study notes and quick quizzes.">
-  <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 64 64%22><rect width=%2264%22 height=%2264%22 rx=%2214%22 fill=%22%235365d8%22/><path d=%22M18 15h28v34H18z%22 fill=%22white%22/><path d=%22M24 25h16M24 33h16M24 41h10%22 stroke=%22%235365d8%22 stroke-width=%223%22 stroke-linecap=%22round%22/></svg>">
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 64 64%22><rect width=%2264%22 height=%2264%22 rx=%2216%22 fill=%22%236555df%22/><path d=%22M18 15h28v34H18z%22 fill=%22white%22/><path d=%22M24 25h16M24 33h16M24 41h10%22 stroke=%22%236555df%22 stroke-width=%223%22 stroke-linecap=%22round%22/><path d=%22m48 9 2 5 5 2-5 2-2 5-2-5-5-2 5-2z%22 fill=%22%23d2c8ff%22/></svg>">
   <title>Simply Notes</title>
   <style>
     :root {
@@ -85,13 +85,37 @@
     .topbar-actions { display: flex; align-items: center; gap: 10px; }
     .study-badge { display: inline-flex; align-items: center; gap: 7px; color: var(--muted); font-size: 13px; font-weight: 650; }
     .study-badge::before { width: 7px; height: 7px; border-radius: 50%; background: #64b879; content: ""; }
-    h1 { max-width: 760px; margin: 13px 0 16px; font-size: clamp(42px, 8vw, 78px); line-height: .97; letter-spacing: -.075em; }
+    h1 { max-width: 570px; margin: 15px 0 16px; font-size: clamp(42px, 6.7vw, 70px); line-height: .97; letter-spacing: -.075em; }
     h1 span { color: var(--primary); background: linear-gradient(100deg, var(--primary), var(--primary-end) 75%, var(--headline-end)); background-clip: text; -webkit-text-fill-color: transparent; }
     h2, h3, p { margin-top: 0; }
-    .hero { position: relative; margin: 0 auto 42px; }
+    .hero {
+      position: relative; display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(230px, .9fr);
+      align-items: center; gap: 20px; min-height: 310px; margin: 0 auto 34px; padding: 34px 38px;
+      overflow: hidden; border: 1px solid color-mix(in srgb, var(--primary) 18%, var(--line));
+      border-radius: 30px;
+      background:
+        radial-gradient(ellipse at 82% 50%, color-mix(in srgb, var(--primary) 16%, transparent), transparent 19rem),
+        linear-gradient(125deg, var(--card), color-mix(in srgb, var(--soft) 58%, var(--card)));
+      box-shadow: var(--shadow);
+    }
+    .hero-copy { position: relative; z-index: 1; }
     .eyebrow { display: inline-flex; align-items: center; gap: 8px; padding: 6px 11px; border: 1px solid color-mix(in srgb, var(--primary) 20%, var(--line)); border-radius: 999px; background: color-mix(in srgb, var(--soft) 72%, transparent); color: var(--primary); font-size: 11px; font-weight: 800; letter-spacing: .11em; text-transform: uppercase; }
     .eyebrow::before { width: 6px; height: 6px; border-radius: 50%; background: var(--primary); box-shadow: 0 0 10px var(--primary); content: ""; }
     .intro { max-width: 620px; margin: 0; color: var(--muted); font-size: clamp(16px, 2.2vw, 19px); }
+    .hero-art { position: relative; width: min(100%, 340px); height: 230px; justify-self: center; }
+    .hero-orbit { position: absolute; inset: 12px 30px; border: 1px dashed color-mix(in srgb, var(--primary) 38%, transparent); border-radius: 50%; transform: rotate(-15deg); }
+    .hero-orbit::before, .hero-orbit::after { position: absolute; width: 10px; height: 10px; border: 3px solid var(--card); border-radius: 50%; background: var(--primary); box-shadow: 0 0 0 4px color-mix(in srgb, var(--primary) 17%, transparent); content: ""; }
+    .hero-orbit::before { top: 16px; right: 34px; }
+    .hero-orbit::after { bottom: 8px; left: 36px; background: #79b990; box-shadow: 0 0 0 4px color-mix(in srgb, #79b990 18%, transparent); }
+    .hero-note-card { position: absolute; top: 45px; left: 50%; width: 190px; padding: 17px; border: 1px solid var(--line); border-radius: 19px; background: var(--card); box-shadow: 0 18px 45px rgba(34, 26, 78, .15); transform: translateX(-50%) rotate(-5deg); }
+    .hero-note-top { display: flex; align-items: center; gap: 9px; margin-bottom: 15px; color: var(--muted); font-size: 11px; font-weight: 750; }
+    .hero-note-icon { display: grid; width: 27px; height: 27px; place-items: center; border-radius: 9px; background: var(--soft); color: var(--primary); font-size: 14px; }
+    .hero-note-line { height: 7px; margin-top: 8px; border-radius: 99px; background: var(--line); }
+    .hero-note-line:nth-child(3) { width: 78%; }
+    .hero-note-line:nth-child(4) { width: 57%; }
+    .hero-quiz-card { position: absolute; right: 1px; bottom: 12px; display: flex; align-items: center; gap: 9px; padding: 11px 14px; border: 1px solid var(--line); border-radius: 15px; background: var(--card); box-shadow: var(--card-shadow); font-size: 12px; font-weight: 750; transform: rotate(4deg); }
+    .hero-quiz-check { display: grid; width: 25px; height: 25px; place-items: center; border-radius: 50%; background: color-mix(in srgb, var(--success) 16%, var(--card)); color: var(--success); }
+    .hero-spark { position: absolute; top: 20px; left: 33px; color: var(--primary); font-size: 28px; }
     .theme-button {
       width: 42px; height: 42px; display: grid; place-items: center; padding: 0;
       border-radius: 13px; border: 1px solid var(--line); background: var(--card); color: var(--ink); font-size: 19px; box-shadow: var(--card-shadow);
@@ -221,6 +245,8 @@
       .topbar { margin-bottom: 42px; }
       .study-badge { display: none; }
       .hero { margin-bottom: 25px; }
+      .hero { display: block; min-height: 0; padding: 26px 22px; border-radius: 23px; }
+      .hero-art { display: none; }
       .intro { font-size: 16px; }
       .composer { gap: 17px; border-radius: 19px; }
       .composer-heading { align-items: flex-start; flex-direction: column; gap: 6px; }
@@ -249,9 +275,22 @@
       </div>
     </div>
     <section class="hero">
-      <span class="eyebrow">Learn a little clearer</span>
-      <h1>Make a tricky topic <span>click.</span></h1>
-      <p class="intro">Turn what you’re learning into clear notes, simple explanations, and quick practice.</p>
+      <div class="hero-copy">
+        <span class="eyebrow">Your ideas, upgraded</span>
+        <h1>Big topics.<br>Small <span>aha</span> moments.</h1>
+        <p class="intro">Make clear notes, practise what you know, and feel ready for what’s next.</p>
+      </div>
+      <div class="hero-art" aria-hidden="true">
+        <div class="hero-orbit"></div>
+        <span class="hero-spark">✳</span>
+        <div class="hero-note-card">
+          <div class="hero-note-top"><span class="hero-note-icon">✦</span> QUICK NOTES</div>
+          <div class="hero-note-line"></div>
+          <div class="hero-note-line"></div>
+          <div class="hero-note-line"></div>
+        </div>
+        <div class="hero-quiz-card"><span class="hero-quiz-check">✓</span> Quiz yourself</div>
+      </div>
     </section>
     <section class="composer" aria-label="Study note maker">
       <div class="composer-heading">
