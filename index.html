@@ -6,7 +6,6 @@
   <meta name="theme-color" content="#f4f6ff">
   <meta name="description" content="Simply Notes turns a topic and grade level into clear study notes and quick quizzes.">
   <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 64 64%22><rect width=%2264%22 height=%2264%22 rx=%2214%22 fill=%22%235365d8%22/><path d=%22M18 15h28v34H18z%22 fill=%22white%22/><path d=%22M24 25h16M24 33h16M24 41h10%22 stroke=%22%235365d8%22 stroke-width=%223%22 stroke-linecap=%22round%22/></svg>">
-  <script src="https://js.puter.com/v2/"></script>
   <title>Simply Notes</title>
   <style>
     :root {
@@ -360,17 +359,6 @@ Answers
 
     (async () => {
       ai = async prompt => {
-        if (typeof puter !== "undefined") {
-          try {
-            const result = await puter.ai.chat(prompt);
-            if (typeof result === "string") return result;
-            if (typeof result?.message?.content === "string") return result.message.content;
-            if (Array.isArray(result?.message?.content)) {
-              return result.message.content.map(part => part.text || "").join("");
-            }
-          } catch {}
-        }
-
         const response = await fetch("https://text.pollinations.ai/openai", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
