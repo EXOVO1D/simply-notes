@@ -648,6 +648,20 @@ Memory tip
       );
     }
 
+    function canonicalizeMathAnswer(value) {
+      return normalizeMathNotation(value)
+        .replace(/[+=]/g, match => match === "+" ? " plus " : " equals ")
+        .replace(/[-−]/g, " minus ")
+        .replace(/\bis equal to\b/g, " equals ")
+        .replace(/[^a-z0-9\s]/g, " ")
+        .replace(/\s+/g, " ")
+        .trim();
+    }
+
+    function equivalentAnswers(answer, expected) {
+      return canonicalizeMathAnswer(answer) === canonicalizeMathAnswer(expected);
+    }
+
     function localGrade(answer, expected) {
       if (isGenericAnswerGuide(expected)) return "ungraded";
 
@@ -756,6 +770,11 @@ Memory tip
     }
 
     async function gradeQuizAnswer(answer, expected, feedback, isCurrent) {
+      if (equivalentAnswers(answer, expected)) {
+        if (isCurrent()) showGrade(feedback, "correct", "Correct—different ways to type squared count.");
+        return;
+      }
+
       try {
         if (!ai) throw new Error("AI grading unavailable");
         const result = await ai(
@@ -765,7 +784,8 @@ Memory tip
           `For partial or incorrect answers, give a clear correction in everyday words. Keep feedback under 15 words. ` +
           `Accept equivalent math typing, including "x squared", "x²", "x^2", and "x**2"; do not mark equivalent notation wrong. ` +
           `Reference answer: ${JSON.stringify(expected)}\nStudent answer: ${JSON.stringify(answer)}\n` +
-          `Equivalent math notation: ${JSON.stringify(normalizeMathNotation(answer))}`
+          `Equivalent math notation for the reference: ${JSON.stringify(normalizeMathNotation(expected))}\n` +
+          `Equivalent math notation for the student's answer: ${JSON.stringify(normalizeMathNotation(answer))}`
         );
         const grade = JSON.parse(result.trim().replace(/^```(?:json)?\s*|\s*```$/gi, ""));
         if (!["correct", "partial", "incorrect"].includes(grade.result) || typeof grade.feedback !== "string") {
