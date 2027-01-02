@@ -516,11 +516,11 @@
         example: "Earth's path around the Sun is called its orbit.",
         memoryTip: "Remember: planets orbit the Sun; moons orbit planets.",
         quiz: [
-          { question: "What is at the centre of our solar system?", answer: "The Sun is at the centre of our solar system." },
-          { question: "Name the four planets closest to the Sun.", answer: "Mercury, Venus, Earth, and Mars are closest to the Sun." },
-          { question: "What causes day and night on Earth?", answer: "Earth spins on its axis, making day and night." },
-          { question: "What does Earth orbit, and how long is one orbit?", answer: "Earth orbits the Sun once in about a year." },
-          { question: "How is a planet's orbit different from the Moon's orbit?", answer: "Planets orbit the Sun, while the Moon orbits Earth." }
+          { question: "Complete the sentence: Earth takes about _____ to orbit the Sun once.", answer: "One year." },
+          { question: "A learner says day and night happen because Earth travels around the Sun. Explain the mistake.", answer: "Day and night happen because Earth spins on its axis; its trip around the Sun makes a year." },
+          { question: "Put the rocky planets in order, starting with the one nearest the Sun.", answer: "Mercury, Venus, Earth, then Mars." },
+          { question: "Compare the paths of Earth and the Moon. What does each one travel around?", answer: "Earth travels around the Sun, while the Moon travels around Earth." },
+          { question: "The Moon looks bright in the night sky. Explain where its light comes from.", answer: "The Moon reflects light from the Sun." }
         ]
       },
       "planet": {
@@ -1068,15 +1068,18 @@ Memory tip
       try {
         if (!ai) throw new Error("Quiz service is not ready");
         const result = await ai(
-          `Create exactly 5 short, clear, original quiz questions about ${$("topic").value.trim()} for ${getStudyLevel()}, ` +
-          `based on the ${getCurriculum()} syllabus. Use that syllabus's learning objectives, topic scope, expected knowledge, ` +
-          `terminology, and common assessment style as the primary guide; do not rely only on the notes. ` +
-          `Write new questions rather than copying any source text. Return only valid JSON with this shape: ` +
-          `{"questions":[{"question":"...","answer":"..."}]}. Give each question one clear focus. Make each answer key one simple sentence ` +
-          `with the main fact a student needs; use everyday words and briefly explain any necessary science or syllabus term. ` +
-          `Cover a range of understanding, recall, and simple application appropriate to the selected level. ` +
-          `If exact syllabus details are uncertain, use well-established, age-appropriate content that fits the selected syllabus ` +
-          `and do not invent codes, textbook pages, or requirements. Use the notes as supporting context:\n${notes}`
+          `Create exactly 5 original learner-book/workbook-style practice questions about ${$("topic").value.trim()} for ` +
+          `${getStudyLevel()}, aligned to the ${getCurriculum()} syllabus. Use the selected syllabus's learning objectives, ` +
+          `topic scope, terminology, expected depth, and assessment style as the primary guide; use the notes as supporting context, ` +
+          `not the only source. Avoid a set of generic "what is" recall questions. Use a varied mix of suitable exercise formats, ` +
+          `such as state/name, complete a statement, order or classify, interpret a short scenario or data, apply an idea, compare, ` +
+          `and explain why. Include at least two short, realistic application scenarios, using formats appropriate to the subject. ` +
+          `Write new questions; do not copy or closely imitate wording from any learner book, workbook, or exam. ` +
+          `Return only valid JSON with this shape: {"questions":[{"question":"...","answer":"..."}]}. ` +
+          `Keep each question focused and clear. Give a concise answer key with the fact or essential steps needed for full marks, ` +
+          `using simple words and a short explanation when needed. Adjust difficulty and question style to the selected syllabus and level. ` +
+          `If exact syllabus details are uncertain, stay within well-established, age-appropriate content and do not invent syllabus codes, ` +
+          `textbook pages, or requirements.\nStudy notes:\n${notes}`
         );
         renderQuiz(parseQuiz(result));
       } catch {
