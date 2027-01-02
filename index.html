@@ -564,7 +564,15 @@ Memory tip
 • Remember: define it, explain it, apply it.`;
     }
 
-    function fallbackQuiz(topic) {
+    function extractQuizFacts(sourceNotes, topic) {
+      const ignored = /^(?:overview|key ideas|easy example|memory tip|summary|important terms|this guide is suitable|study at |use your .* syllabus|identify the main meaning|list three important|explain how the facts|compare |find one example|explain what happened|remember:)/i;
+      return sourceNotes.split(/\r?\n/)
+        .map(line => line.trim().replace(/^[•*-]\s*/, ""))
+        .filter(line => line && line.toLowerCase() !== topic.toLowerCase() &&
+          !ignored.test(line) && line.split(/\s+/).length >= 5);
+    }
+
+    function fallbackQuiz(topic, sourceNotes = notes) {
       const name = titleCase(topic);
       const guide = findGuide(topic);
       if (guide) {
@@ -578,12 +586,27 @@ Memory tip
         ];
       }
 
+      const facts = extractQuizFacts(sourceNotes, topic);
+      if (facts.length >= 3) {
+        const prompts = [
+          `What is one key idea about ${name} in your notes?`,
+          `What detail do your notes give about ${name}?`,
+          `Name another important point about ${name} from your notes.`,
+          `What do your notes say about how ${name} works?`,
+          `Which example or fact about ${name} do your notes mention?`
+        ];
+        return prompts.map((question, index) => ({
+          question,
+          answer: facts[index % facts.length]
+        }));
+      }
+
       return [
-        { question: `Define ${name} in one sentence.`, answer: `Give a clear definition of ${name} from your notes or textbook.` },
-        { question: `Name one key fact about ${name}.`, answer: "Include an important fact or term from your notes." },
-        { question: `How is ${name} used or relevant in real life?`, answer: "Explain a process, effect, or real-life use of the topic." },
-        { question: `Give one example of ${name}.`, answer: "Give a relevant example and explain why it fits the topic." },
-        { question: `Explain ${name} in your own words.`, answer: "Use simple words to explain the main idea and a key detail." }
+        { question: `According to your study guide, what three parts help you understand ${name}?`, answer: "Definition, key ideas, and examples." },
+        { question: `What should you identify first when learning about ${name}?`, answer: "The main meaning of the topic." },
+        { question: `How many important facts or steps should you list about ${name}?`, answer: "Three important facts or steps." },
+        { question: `What should you explain about the facts for ${name}?`, answer: "How the facts are connected." },
+        { question: `What kind of idea should you compare ${name} with?`, answer: "A closely related idea." }
       ];
     }
 
@@ -662,8 +685,8 @@ Memory tip
       return canonicalizeMathAnswer(answer) === canonicalizeMathAnswer(expected);
     }
 
-    function localGrade(answer, expected) {
-      if (isGenericAnswerGuide(expected)) return "ungraded";
+    function localGrade(answer, expected, topic) {
+      if (isGenericAnswerGuide(expected)) return gradeGenericAnswer(answer, expected, topic);
 
       const stopWords = new Set(["a", "an", "and", "are", "as", "at", "be", "by", "for", "from",
         "in", "is", "it", "of", "on", "or", "that", "the", "this", "to", "use", "was", "with"]);
@@ -676,6 +699,42 @@ Memory tip
       if (ratio >= 0.6) return "correct";
       if (ratio >= 0.25 || (matches >= 1 && expectedWords.size <= 3)) return "partial";
       return "incorrect";
+    }
+
+    function gradeGenericAnswer(answer, rubric, topic) {
+      const normalized = answer.toLowerCase().trim();
+      const answerWords = normalized.match(/[a-z0-9]+/g) || [];
+      const wordCount = answerWords.length;
+      if (!wordCount || /^(?:i (?:don't|do not) know|not sure|idk|no idea)[.! ]*$/.test(normalized)) {
+        return "incorrect";
+      }
+      if (wordCount < 3) return "partial";
+
+      const topicWords = topic.toLowerCase().match(/[a-z0-9]+/g)?.filter(word => word.length > 3) || [];
+      const mentionsTopic = topicWords.some(word => answerWords.includes(word));
+      const hasDefinition = /\b(is|are|means|refers to|describes|process|force|type of|study of)\b/.test(normalized);
+      const hasAction = /\b(uses?|makes?|helps?|causes?|changes?|affects?|breaks?|creates?|happens?|turns?|works?)\b/.test(normalized);
+
+      if (/^give a clear definition/i.test(rubric)) {
+        if (wordCount >= 5 && (mentionsTopic || hasDefinition)) return "partial";
+        return wordCount >= 3 ? "partial" : "incorrect";
+      }
+      if (/^include an important fact/i.test(rubric)) {
+        if (wordCount >= 5 && (mentionsTopic || hasAction)) return "partial";
+        return wordCount >= 3 ? "partial" : "incorrect";
+      }
+      if (/^explain a process/i.test(rubric)) {
+        if (wordCount >= 5 && hasAction) return "partial";
+        return wordCount >= 3 ? "partial" : "incorrect";
+      }
+      if (/^give a relevant example/i.test(rubric)) {
+        if (wordCount >= 6 && (mentionsTopic || /\b(for example|such as|like|when|during)\b/.test(normalized))) return "partial";
+        return wordCount >= 3 ? "partial" : "incorrect";
+      }
+      if (/^use simple words/i.test(rubric)) {
+        return wordCount >= 5 ? "partial" : "incorrect";
+      }
+      return "ungraded";
     }
 
     function isGenericAnswerGuide(expected) {
@@ -838,8 +897,10 @@ Memory tip
         }
         if (isCurrent()) showGrade(feedback, grade.result, grade.feedback.trim());
       } catch {
-        const grade = localGrade(answer, expected);
+        const grade = localGrade(answer, expected, $("topic").value.trim());
         const detail = grade === "correct" ? "Looks right." :
+          grade === "partial" && isGenericAnswerGuide(expected)
+            ? "Offline check: compare your answer with the key facts in your notes." :
           grade === "partial" ? `Partly right. Reference: ${expected}` :
             grade === "ungraded" ? "I can’t fairly grade this open-ended answer offline. Compare it with your notes." :
               `Not quite. Reference: ${expected}`;
@@ -962,7 +1023,7 @@ Memory tip
         );
         renderQuiz(parseQuiz(result));
       } catch {
-        renderQuiz(fallbackQuiz($("topic").value.trim()));
+        renderQuiz(fallbackQuiz($("topic").value.trim(), notes));
         setStatus("Your quiz is ready. These practice questions may be general, so check your syllabus.");
       } finally {
         setBusy(false);
