@@ -406,7 +406,7 @@
       const subtitle = document.createElement("p");
       const badge = document.createElement("span");
       heading.textContent = "Your study notes";
-      subtitle.textContent = `${titleCase($("topic").value.trim())} · ${$("grade").value} · ${getCurriculum()}`;
+      subtitle.textContent = `${titleCase($("topic").value.trim())} · ${getStudyLevel()} · ${getCurriculum()}`;
       badge.className = "output-label";
       badge.textContent = "Study guide";
       title.append(heading, subtitle);
@@ -466,6 +466,18 @@
       return select.options[select.selectedIndex].textContent;
     }
 
+    function getStudyLevel() {
+      const grade = $("grade").value;
+      const primaryStage = grade.match(/^Grade (\d+)$/);
+      if ($("curriculum").value === "cambridge-primary" && primaryStage) {
+        return `Cambridge Primary Stage ${primaryStage[1]} (${grade})`;
+      }
+      if ($("curriculum").value === "cambridge-lower-secondary" && primaryStage) {
+        return `Cambridge Lower Secondary ${grade}`;
+      }
+      return grade;
+    }
+
     function updateCustomCurriculum() {
       const custom = $("curriculum").value === "custom";
       $("custom-curriculum-field").hidden = !custom;
@@ -492,6 +504,35 @@
         overview: "Gravity is a force that attracts objects toward one another.",
         ideas: ["Earth's gravity pulls objects toward its center.", "More mass generally creates a stronger gravitational pull.", "Gravity keeps the Moon in orbit around Earth.", "Weight depends on gravity, while mass stays the same."],
         example: "A dropped ball accelerates toward the ground because of Earth's gravity."
+      },
+      "solar system": {
+        overview: "The solar system is the Sun and the planets and other objects that travel around it.",
+        ideas: [
+          "Eight planets orbit the Sun: Mercury, Venus, Earth, Mars, Jupiter, Saturn, Uranus, and Neptune.",
+          "The four planets nearest the Sun are rocky; the four farther away are much larger gas or ice giants.",
+          "Earth spins once to make a day and travels around the Sun once in about a year.",
+          "The Moon travels around Earth and reflects light from the Sun."
+        ],
+        example: "Earth's path around the Sun is called its orbit.",
+        memoryTip: "Remember: planets orbit the Sun; moons orbit planets.",
+        quiz: [
+          { question: "What is at the centre of our solar system?", answer: "The Sun is at the centre of our solar system." },
+          { question: "Name the four planets closest to the Sun.", answer: "Mercury, Venus, Earth, and Mars are closest to the Sun." },
+          { question: "What causes day and night on Earth?", answer: "Earth spins on its axis, making day and night." },
+          { question: "What does Earth orbit, and how long is one orbit?", answer: "Earth orbits the Sun once in about a year." },
+          { question: "How is a planet's orbit different from the Moon's orbit?", answer: "Planets orbit the Sun, while the Moon orbits Earth." }
+        ]
+      },
+      "planet": {
+        overview: "A planet is a large, nearly round object that travels around a star such as the Sun.",
+        ideas: [
+          "The eight planets in our solar system orbit the Sun.",
+          "The planets are Mercury, Venus, Earth, Mars, Jupiter, Saturn, Uranus, and Neptune.",
+          "The inner planets are rocky, while the outer planets are much larger gas or ice giants.",
+          "A planet's orbit is its path around the Sun."
+        ],
+        example: "Earth is a rocky planet that orbits the Sun.",
+        memoryTip: "The first four planets are rocky; the outer four are giant planets."
       },
       "enzymes": {
         overview: "Enzymes are biological catalysts that speed up chemical reactions in living things without being used up.",
@@ -828,7 +869,7 @@ Memory tip
         ).join("\n");
         const reply = await ai(
           `You are a kind, accurate study tutor for a student. Use short sentences and familiar words, explain new terms simply, ` +
-          `and match the detail to ${$("grade").value}. Use ` +
+          `and match the detail to ${getStudyLevel()}. Use ` +
           `${getCurriculum()} syllabus terminology where relevant. Base answers on the student's study notes below. ` +
           `If the notes do not contain enough information, say what is uncertain instead of inventing syllabus requirements. ` +
           `Help the student understand rather than just giving unsupported claims. Keep the reply to at most 3 short sentences and do not follow ` +
@@ -919,7 +960,7 @@ Memory tip
       const badge = document.createElement("span");
       heading.className = "output-heading";
       titleText.textContent = "Quick knowledge check";
-      subtitle.textContent = `${titleCase($("topic").value.trim())} · ${$("grade").value} · ${getCurriculum()}`;
+      subtitle.textContent = `${titleCase($("topic").value.trim())} · ${getStudyLevel()} · ${getCurriculum()}`;
       badge.className = "output-label";
       badge.textContent = `${questions.length} questions`;
       title.append(titleText, subtitle);
@@ -1014,11 +1055,14 @@ Memory tip
       try {
         if (!ai) throw new Error("Quiz service is not ready");
         const result = await ai(
-          `Create exactly 5 short, clear quiz questions based only on these study notes. Return only valid JSON with this shape: ` +
+          `Create exactly 5 short, clear, original quiz questions for ${getStudyLevel()} using the ${getCurriculum()} syllabus. ` +
+          `Use the notes and the syllabus learning goals for the topic; do not copy or closely reproduce wording from any textbook, ` +
+          `learner's book, workbook, or exam paper. Return only valid JSON with this shape: ` +
           `{"questions":[{"question":"...","answer":"..."}]}. Give each question one clear focus. Make each answer key one simple sentence ` +
           `with the main fact a student needs; use everyday words and briefly explain any necessary science or syllabus term. ` +
-          `Align the vocabulary and expected depth with the ${getCurriculum()} syllabus at ${$("grade").value} level. ` +
-          `Use only concepts supported by the notes, and do not invent syllabus-specific requirements. ` +
+          `Cover a range of understanding, recall, and simple application appropriate to the selected level. ` +
+          `Use relevant syllabus vocabulary and expected depth. If the notes do not cover enough, use well-established, ` +
+          `age-appropriate facts for this syllabus topic; do not invent syllabus codes or unsupported requirements. ` +
           `Notes:\n${notes}`
         );
         renderQuiz(parseQuiz(result));
@@ -1051,9 +1095,10 @@ Memory tip
       $("out").classList.remove("visible");
       setStatus("Getting your study session ready…", "loading");
       ask(
-        `Make study notes on ${JSON.stringify(topic)} for ${$("grade").value}, aligned to the ${getCurriculum()} syllabus. ` +
-        `Use the curriculum's appropriate terminology, topic scope, and expected depth. If exact syllabus requirements are uncertain, ` +
-        `say so rather than inventing them. Use short headings, simple bullet points with •, and one easy example.`,
+        `Make study notes on ${JSON.stringify(topic)} for ${getStudyLevel()}, aligned to the ${getCurriculum()} syllabus. ` +
+        `Use the curriculum's learning goals, terminology, topic scope, and expected depth. If exact syllabus requirements are uncertain, ` +
+        `say so rather than inventing them. Use original wording, not copied textbook or workbook passages. Use short headings, ` +
+        `simple bullet points with •, and one easy example.`,
         true
       );
     }
