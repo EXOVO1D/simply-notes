@@ -422,7 +422,15 @@
       };
       const topic = $("topic").value.trim().toLowerCase();
       text.split(/\r?\n/).forEach((rawLine, index) => {
-        const line = rawLine.trim();
+        const raw = rawLine.trim();
+        const markdownHeading = /^\*+.+\*+$/.test(raw) || /^#{1,6}\s/.test(raw);
+        const line = raw
+          .replace(/^#{1,6}\s*/, "")
+          .replace(/^\*+|\*+$/g, "")
+          .replace(/\*\*(.*?)\*\*/g, "$1")
+          .replace(/\*([^*]+)\*/g, "$1")
+          .replace(/__([^_]+)__/g, "$1")
+          .trim();
         if (!line || (index === 0 && line.toLowerCase() === topic)) {
           flushList();
           return;
@@ -438,7 +446,7 @@
         }
 
         flushList();
-        if (/^(overview|key ideas|easy example|memory tip|summary|important terms)$/i.test(line) || line.endsWith(":")) {
+        if (markdownHeading || /^(overview|key ideas|easy example|memory tip|summary|important terms)$/i.test(line) || line.endsWith(":")) {
           const subheading = document.createElement("h3");
           subheading.textContent = line.replace(/:$/, "");
           content.append(subheading);
@@ -558,21 +566,22 @@
         example: "Sunlight helps a leaf turn water and carbon dioxide into sugar and oxygen."
       },
       "reproduction": {
-        overview: "Human reproduction begins when a sperm cell joins an egg cell. A baby can then develop in the uterus.",
+        overview: "Human reproduction begins when a sperm cell joins an egg cell.",
         ideas: [
           "Humans reproduce when a sperm cell joins an egg cell.",
           "The testes make sperm cells.",
           "The ovaries release egg cells.",
-          "A baby develops in the uterus before birth."
+          "The urethra is a tube that carries urine or semen out through the penis. The penis itself is not a tube.",
+          "A baby develops in the uterus during pregnancy."
         ],
         example: "A sperm cell joining an egg cell is called fertilisation.",
-        memoryTip: "Remember: sperm, egg, fertilisation, uterus.",
+        memoryTip: "Remember: sperm, egg, fertilisation, urethra, uterus.",
         quiz: [
-          { question: "Complete the sentence: A sperm cell joins an _____ cell.", answer: "Egg." },
-          { question: "What is the joining of a sperm cell and an egg cell called?", answer: "Fertilisation." },
-          { question: "Where does a baby develop before birth?", answer: "In the uterus." },
+          { question: "Which tube carries urine or semen out through the penis?", answer: "The urethra." },
+          { question: "Is the penis itself a tube?", answer: "No. The urethra is the tube that passes through it." },
           { question: "Which organs make sperm cells?", answer: "The testes." },
-          { question: "Which organs release egg cells?", answer: "The ovaries." }
+          { question: "Which organs release egg cells?", answer: "The ovaries." },
+          { question: "Where does a baby develop during pregnancy?", answer: "In the uterus." }
         ]
       }
     };
@@ -1091,7 +1100,9 @@ Memory tip
           `difficulty, and terminology. Use easy words, short sentences, and one clear task per question. ` +
           `Vary the formats using simple tasks such as name, state, complete a sentence, put in order, or explain one reason. ` +
           `Avoid long scenarios, multi-step instructions, tricky wording, and difficult vocabulary beyond this level. ` +
-          `If the topic is reproduction, cover human reproduction only; do not include plants or other animals. ` +
+          `If the topic is reproduction, cover human reproduction only; do not include plants or other animals. Use accurate anatomy: ` +
+          `the penis is an external organ, and the urethra is the tube that passes through it; semen carries sperm. ` +
+          `Do not call the penis a tube or confuse sperm with urine. ` +
           `Write original questions, not questions copied or closely paraphrased from learner books, workbooks, or exams. ` +
           `Return only valid JSON with this shape: {"questions":[{"question":"...","answer":"..."}]}. ` +
           `Keep every answer key simple and short: a word, phrase, or one short sentence. ` +
@@ -1131,6 +1142,8 @@ Memory tip
         `Make study notes on ${JSON.stringify(topic)} for ${getStudyLevel()}, aligned to the ${getCurriculum()} syllabus. ` +
         `Use the curriculum's learning goals, terminology, topic scope, and expected depth. If exact syllabus requirements are uncertain, ` +
         `say so rather than inventing them. If the topic is reproduction, cover human reproduction only, not plants or other animals. ` +
+        `Use accurate anatomy: the penis is an external organ, and the urethra is the tube that passes through it; semen carries sperm. ` +
+        `Do not call the penis a tube or confuse sperm with urine. Check factual claims carefully. ` +
         `Use original wording, not copied textbook or workbook passages. Use short headings, ` +
         `simple bullet points with •, and one easy example.`,
         true
