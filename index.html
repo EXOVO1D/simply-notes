@@ -648,46 +648,26 @@ Memory tip
           !ignored.test(line) && line.split(/\s+/).length >= 5);
     }
 
+    function makeFactQuiz(facts) {
+      const stopWords = new Set(["a", "an", "and", "are", "as", "at", "be", "by", "for", "from",
+        "in", "is", "it", "of", "on", "or", "that", "the", "this", "to", "use", "was", "with"]);
+      return facts.slice(0, 5).map(fact => {
+        const terms = fact.match(/[A-Za-z][A-Za-z'-]*/g) || [];
+        const answer = terms.find(term => term.length > 3 && !stopWords.has(term.toLowerCase()));
+        if (!answer) return null;
+        const question = fact.replace(new RegExp(`\\b${answer.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}\\b`, "i"), "_____");
+        return { question: `Complete the sentence: ${question}`, answer };
+      }).filter(Boolean);
+    }
+
     function fallbackQuiz(topic, sourceNotes = notes) {
-      const name = titleCase(topic);
       const guide = findGuide(topic);
-      if (guide?.quiz && /Study at .* level; compare against the official .* syllabus for exact requirements\./.test(sourceNotes)) {
-        return guide.quiz;
-      }
+      if (guide?.quiz) return guide.quiz;
 
-      const facts = extractQuizFacts(sourceNotes, topic);
-      if (facts.length >= 3) {
-        const prompts = [
-          `State one fact about ${name}.`,
-          `Give another fact about ${name}.`,
-          `Describe one important idea about ${name}.`,
-          `Explain one point about ${name} from your notes.`,
-          `Give one example of ${name} from your notes.`
-        ];
-        return prompts.map((question, index) => ({
-          question,
-          answer: facts[index % facts.length]
-        }));
-      }
-
-      if (guide) {
-        if (guide.quiz) return guide.quiz;
-        return [
-          { question: `Define ${name}.`, answer: guide.overview },
-          { question: `Name one important part or idea in ${name}.`, answer: guide.ideas[0] },
-          { question: "What inputs or conditions are involved?", answer: guide.ideas[1] },
-          { question: "What result or effect is produced?", answer: guide.ideas[2] },
-          { question: `Use ${name} in one short example.`, answer: guide.example }
-        ];
-      }
-
-      return [
-        { question: `According to your study guide, what three parts help you understand ${name}?`, answer: "Definition, key ideas, and examples." },
-        { question: `What should you identify first when learning about ${name}?`, answer: "The main meaning of the topic." },
-        { question: `How many important facts or steps should you list about ${name}?`, answer: "Three important facts or steps." },
-        { question: `What should you explain about the facts for ${name}?`, answer: "How the facts are connected." },
-        { question: `What kind of idea should you compare ${name} with?`, answer: "A closely related idea." }
-      ];
+      const facts = guide
+        ? [guide.overview, ...guide.ideas, guide.example]
+        : extractQuizFacts(sourceNotes, topic);
+      return makeFactQuiz(facts);
     }
 
     function fallbackSummary(topic) {
@@ -1113,6 +1093,7 @@ Memory tip
           `Create exactly 5 original, simple workbook-style practice questions about ${$("topic").value.trim()} for ` +
           `${getStudyLevel()}, matched to the ${getCurriculum()} syllabus. Follow the selected syllabus's topic scope, expected ` +
           `difficulty, and terminology. Use easy words, short sentences, and one clear task per question. ` +
+          `Ask direct questions about the topic itself; never ask what the notes or study guide say or refer to the notes in a question. ` +
           `Vary the formats using simple tasks such as name, state, complete a sentence, put in order, or explain one reason. ` +
           `Avoid long scenarios, multi-step instructions, tricky wording, and difficult vocabulary beyond this level. ` +
           `Check every question and answer key for factual accuracy and consistency; do not repeat a mistake from the notes. ` +
@@ -1127,8 +1108,13 @@ Memory tip
         );
         renderQuiz(parseQuiz(result));
       } catch {
-        renderQuiz(fallbackQuiz($("topic").value.trim(), notes));
-        setStatus("Your quiz is ready. These practice questions may be general, so check your syllabus.");
+        const questions = fallbackQuiz($("topic").value.trim(), notes);
+        if (questions.length) {
+          renderQuiz(questions);
+          setStatus("Your offline quiz is ready. Check important facts with your syllabus.");
+        } else {
+          setStatus("I don't have enough topic facts to make an offline quiz. Try again when the AI service is available.");
+        }
       } finally {
         setBusy(false);
       }
