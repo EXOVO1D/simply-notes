@@ -556,6 +556,24 @@
         overview: "Photosynthesis stores light energy in glucose.",
         ideas: ["Light energy is absorbed by chlorophyll.", "Water and carbon dioxide are reactants.", "Glucose stores chemical energy.", "Oxygen is released as a product."],
         example: "Sunlight helps a leaf turn water and carbon dioxide into sugar and oxygen."
+      },
+      "reproduction": {
+        overview: "Human reproduction begins when a sperm cell joins an egg cell. A baby can then develop in the uterus.",
+        ideas: [
+          "Humans reproduce when a sperm cell joins an egg cell.",
+          "The testes make sperm cells.",
+          "The ovaries release egg cells.",
+          "A baby develops in the uterus before birth."
+        ],
+        example: "A sperm cell joining an egg cell is called fertilisation.",
+        memoryTip: "Remember: sperm, egg, fertilisation, uterus.",
+        quiz: [
+          { question: "Complete the sentence: A sperm cell joins an _____ cell.", answer: "Egg." },
+          { question: "What is the joining of a sperm cell and an egg cell called?", answer: "Fertilisation." },
+          { question: "Where does a baby develop before birth?", answer: "In the uterus." },
+          { question: "Which organs make sperm cells?", answer: "The testes." },
+          { question: "Which organs release egg cells?", answer: "The ovaries." }
+        ]
       }
     };
 
@@ -618,11 +636,11 @@ Memory tip
       const facts = extractQuizFacts(sourceNotes, topic);
       if (facts.length >= 3) {
         const prompts = [
-          `What is one key idea about ${name} in your notes?`,
-          `What detail do your notes give about ${name}?`,
-          `Name another important point about ${name} from your notes.`,
-          `What do your notes say about how ${name} works?`,
-          `Which example or fact about ${name} do your notes mention?`
+          `State one fact about ${name}.`,
+          `Give another fact about ${name}.`,
+          `Describe one important idea about ${name}.`,
+          `Explain one point about ${name} from your notes.`,
+          `Give one example of ${name} from your notes.`
         ];
         return prompts.map((question, index) => ({
           question,
@@ -1068,16 +1086,15 @@ Memory tip
       try {
         if (!ai) throw new Error("Quiz service is not ready");
         const result = await ai(
-          `Create exactly 5 original learner-book/workbook-style practice questions about ${$("topic").value.trim()} for ` +
-          `${getStudyLevel()}, aligned to the ${getCurriculum()} syllabus. Use the selected syllabus's learning objectives, ` +
-          `topic scope, terminology, expected depth, and assessment style as the primary guide; use the notes as supporting context, ` +
-          `not the only source. Avoid a set of generic "what is" recall questions. Use a varied mix of suitable exercise formats, ` +
-          `such as state/name, complete a statement, order or classify, interpret a short scenario or data, apply an idea, compare, ` +
-          `and explain why. Include at least two short, realistic application scenarios, using formats appropriate to the subject. ` +
-          `Write new questions; do not copy or closely imitate wording from any learner book, workbook, or exam. ` +
+          `Create exactly 5 original, simple workbook-style practice questions about ${$("topic").value.trim()} for ` +
+          `${getStudyLevel()}, matched to the ${getCurriculum()} syllabus. Follow the selected syllabus's topic scope, expected ` +
+          `difficulty, and terminology. Use easy words, short sentences, and one clear task per question. ` +
+          `Vary the formats using simple tasks such as name, state, complete a sentence, put in order, or explain one reason. ` +
+          `Avoid long scenarios, multi-step instructions, tricky wording, and difficult vocabulary beyond this level. ` +
+          `If the topic is reproduction, cover human reproduction only; do not include plants or other animals. ` +
+          `Write original questions, not questions copied or closely paraphrased from learner books, workbooks, or exams. ` +
           `Return only valid JSON with this shape: {"questions":[{"question":"...","answer":"..."}]}. ` +
-          `Keep each question focused and clear. Give a concise answer key with the fact or essential steps needed for full marks, ` +
-          `using simple words and a short explanation when needed. Adjust difficulty and question style to the selected syllabus and level. ` +
+          `Keep every answer key simple and short: a word, phrase, or one short sentence. ` +
           `If exact syllabus details are uncertain, stay within well-established, age-appropriate content and do not invent syllabus codes, ` +
           `textbook pages, or requirements.\nStudy notes:\n${notes}`
         );
@@ -1113,7 +1130,8 @@ Memory tip
       ask(
         `Make study notes on ${JSON.stringify(topic)} for ${getStudyLevel()}, aligned to the ${getCurriculum()} syllabus. ` +
         `Use the curriculum's learning goals, terminology, topic scope, and expected depth. If exact syllabus requirements are uncertain, ` +
-        `say so rather than inventing them. Use original wording, not copied textbook or workbook passages. Use short headings, ` +
+        `say so rather than inventing them. If the topic is reproduction, cover human reproduction only, not plants or other animals. ` +
+        `Use original wording, not copied textbook or workbook passages. Use short headings, ` +
         `simple bullet points with •, and one easy example.`,
         true
       );
